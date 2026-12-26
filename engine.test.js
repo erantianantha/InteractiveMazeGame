@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generate, move } from "./engine.js";
-for (const n of [7, 9, 11])
+import { generate, move, sizes, timeLimit } from "./engine.js";
+for (const n of sizes)
   test("Connected, bounded, reversible " + n + "×" + n, () => {
     for (let k = 0; k < 100; k++) {
       const cells = generate(n),
         visited = new Set([0]);
+      assert(timeLimit(cells) >= 30);
       let edges = 0;
       for (const i of visited)
         for (let d = 0; d < 4; d++) {
@@ -25,3 +26,7 @@ for (const n of [7, 9, 11])
       assert.equal(edges, 2 * (n * n - 1));
     }
   });
+test("long winding routes get extra time", () => {
+  assert.equal(timeLimit(generate(7, () => 0)), 30);
+  assert.equal(timeLimit(generate(16, () => 0)), 36);
+});

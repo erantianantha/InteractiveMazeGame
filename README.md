@@ -1,6 +1,6 @@
 # Maze Run
 
-Race through three randomly generated mazes in a browser. Each level gives you 30 seconds, starting with your first successful move. Reach the flag to bank 10 points per remaining second.
+Race through ten randomly generated mazes in a browser. The clock starts on your first successful move. You get at least 30 seconds, with extra time for longer routes. If time runs out, retry the same maze with your previous points intact. Reach the flag to bank 10 points per remaining second.
 
 ![Maze Run showing the opening level and movement controls](preview.png)
 
@@ -12,7 +12,7 @@ Serve the repository with `python3 -m http.server 8000` and open [localhost](htt
 
 ## How it works
 
-An iterative depth-first search carves passages through grids of 7×7, 9×9 and 11×11 cells. Each new passage connects one unvisited cell, giving every pair of cells exactly one simple path. Rendering and movement read the same four direction bits per cell, so resizing the board cannot change collision detection.
+An iterative depth-first search carves passages through grids that grow from 7×7 to 16×16, one row and column per level. Each new passage connects one unvisited cell, giving every pair of cells exactly one simple path. Rendering and movement read the same four direction bits per cell, so resizing the board cannot change collision detection.
 
 ## Test and deploy
 
@@ -25,6 +25,6 @@ npm run build
 npm run e2e
 ```
 
-The unit suite checks 300 random boards. Playwright runs a predictable route through the built game at two viewport widths and checks timeout, pause, retry and score persistence.
+The unit suite checks 1,000 random boards. Playwright runs a predictable route through the built game at two viewport widths and checks timeout, pause, retry and score persistence.
 
 Publish the contents of `dist/` on a static host. The GitHub Actions workflow also packages this directory as the **maze-run** artifact after tests pass. Relative asset paths support hosting under a project subdirectory. No server configuration or secrets are required.

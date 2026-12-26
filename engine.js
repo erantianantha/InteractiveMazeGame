@@ -26,3 +26,19 @@ export function generate(n, random = Math.random) {
 export function move(cells, i, d) {
   return cells[i] & (1 << d) ? neighbor(i, d, Math.sqrt(cells.length)) : i;
 }
+
+export const sizes = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+
+// Budget time for the actual route, including a margin for wrong turns.
+export function timeLimit(cells) {
+  const distance = new Map([[0, 0]]);
+  for (const [cell, steps] of distance) {
+    if (cell === cells.length - 1)
+      return Math.max(30, Math.ceil(15 + steps * 0.7));
+    for (let direction = 0; direction < 4; direction++) {
+      const next = move(cells, cell, direction);
+      if (!distance.has(next)) distance.set(next, steps + 1);
+    }
+  }
+  throw new Error("Unreachable flag");
+}
