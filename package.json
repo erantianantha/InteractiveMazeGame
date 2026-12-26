@@ -1,0 +1,25 @@
+{
+  "name": "interactivemazegame",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test engine.test.js",
+    "e2e": "playwright test",
+    "build": "mkdir -p dist && cp index.html style.css script.js engine.js dist/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erantianantha/InteractiveMazeGame.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/erantianantha/InteractiveMazeGame/issues"
+  },
+  "homepage": "https://github.com/erantianantha/InteractiveMazeGame#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

@@ -1,174 +1,167 @@
-const maze = document.getElementById('maze');
-const status = document.getElementById('status');
-const timerDisplay = document.getElementById('timer');
-const scoreDisplay = document.getElementById('score');
-const levelInfo = document.getElementById('level-info');
-
-let player, goal, walls = [];
-let level = 1;
-let score = 0;
-let timeLeft = 30;
-let timerInterval;
-
-// Levels configuration
-const levels = [
-  {
-    walls: [
-      { top: 100, left: 50, width: 200, height: 20 },
-      { top: 200, left: 100, width: 20, height: 150 },
-      { top: 300, left: 200, width: 150, height: 20 },
-    ],
-  },
-  {
-    walls: [
-      { top: 50, left: 50, width: 20, height: 300 },
-      { top: 150, left: 100, width: 300, height: 20 },
-      { top: 250, left: 50, width: 200, height: 20 },
-    ],
-  },
-  {
-    walls: [
-      { top: 100, left: 50, width: 300, height: 20 },
-      { top: 200, left: 100, width: 20, height: 200 },
-      { top: 150, left: 300, width: 20, height: 150 },
-    ],
-  },
-];
-
-// Create maze layout
-function createMaze(level) {
-  maze.innerHTML = '';
-  walls = [];
-
-  // Player
-  player = document.createElement('div');
-  player.id = 'player';
-  player.style.top = '20px';
-  player.style.left = '20px';
-  maze.appendChild(player);
-
-  // Goal
-  goal = document.createElement('div');
-  goal.id = 'goal';
-  goal.style.top = '350px';
-  goal.style.left = '350px';
-  maze.appendChild(goal);
-
-  // Walls
-  levels[level - 1].walls.forEach((wallConfig) => {
-    const wall = document.createElement('div');
-    wall.className = 'wall';
-    wall.style.top = `${wallConfig.top}px`;
-    wall.style.left = `${wallConfig.left}px`;
-    wall.style.width = `${wallConfig.width}px`;
-    wall.style.height = `${wallConfig.height}px`;
-    maze.appendChild(wall);
-    walls.push(wall);
+import { generate, move } from "./engine.js";
+const el = (id) => document.getElementById(id);
+let level,
+  score,
+  n,
+  cells,
+  trail,
+  state,
+  remaining,
+  deadline,
+  best = 0;
+try {
+  best = Number(localStorage.getItem("maze-best")) || 0;
+} catch {}
+const seconds = () => Math.ceil(remaining / 1000);
+function point(i) {
+  return [(i % n) + 0.5, Math.floor(i / n) + 0.5];
+}
+function draw() {
+  let walls = "M0 0H" + n + "V" + n + "H0Z";
+  cells.forEach((mask, i) => {
+    const x = i % n,
+      y = Math.floor(i / n);
+    if (x && !(mask & 8)) walls += "M" + x + " " + y + "v1";
+    if (y && !(mask & 1)) walls += "M" + x + " " + y + "h1";
   });
+  el("maze").setAttribute("viewBox", [-0.1, -0.1, n + 0.2, n + 0.2].join(" "));
+  el("maze").innerHTML =
+    `<path d="${walls}" stroke="#173b32" stroke-width=".15" stroke-linecap="round" fill="none"/>
+ <g transform="translate(${n - 1} ${n - 1})"><path d="M.29 .85V.16L.83 .37 .29 .57" stroke="#173b32" stroke-width=".065" fill="#ffd24b"/></g>
+ <polyline id="trail" fill="none" stroke="#ffbb91" stroke-width=".1" stroke-linejoin="round"/>
+ <g id="player"><circle r=".32" fill="#ff6429" stroke="#943412" stroke-width=".04"/><path d="M-.09 -.05v.09M.09 -.05v.09" stroke="#173b32" stroke-linecap="round" stroke-width=".06"/></g>`;
+  position();
 }
-
-// Start the timer
-function startTimer() {
-  timeLeft = 30;
-  timerDisplay.textContent = timeLeft;
-  timerInterval = setInterval(() => {
-    timeLeft--;
-    timerDisplay.textContent = timeLeft;
-    if (timeLeft <= 0) {
-      clearInterval(timerInterval);
-      status.textContent = 'Time is up! Game Over!';
-      document.removeEventListener('keydown', movePlayer);
-    }
-  }, 1000);
+function position() {
+  el("player").setAttribute(
+    "transform",
+    "translate(" + point(trail.at(-1)) + ")",
+  );
+  el("trail").setAttribute("points", trail.map(point).join(" "));
+  el("maze").setAttribute(
+    "aria-label",
+    n +
+      " by " +
+      n +
+      " maze. Player at column and row " +
+      point(trail.at(-1))
+        .map((v) => v + 0.5)
+        .join(", ") +
+      ". Flag at bottom right.",
+  );
 }
-
-// Check if colliding with walls
-function isCollidingWithWall(position) {
-  return walls.some((wall) => {
-    const wallBounds = wall.getBoundingClientRect();
-    return (
-      position.left < wallBounds.right &&
-      position.left + 20 > wallBounds.left &&
-      position.top < wallBounds.bottom &&
-      position.top + 20 > wallBounds.top
-    );
-  });
+function update(next) {
+  state = next;
+  const dialog = {
+    paused: ["Paused", "Resume"],
+    lost: ["Time’s up", "Try again"],
+    won: ["Run complete!", "Play again"],
+    clear: ["Level cleared", "Next level"],
+  }[state];
+  el("overlay").hidden = !dialog;
+  el("pause").disabled = state !== "playing";
+  el("status").textContent = dialog
+    ? dialog[0] + " · " + score + " pts"
+    : state === "ready"
+      ? "Move to start the clock"
+      : "Arrows / WASD / swipe";
+  if (dialog) {
+    el("message").textContent = dialog[0];
+    el("action").textContent = dialog[1];
+    el("action").focus({ preventScroll: true });
+  }
+  el("level").textContent = level + " / 3";
+  el("time").textContent = seconds() + "s";
+  el("score").textContent = score;
+  el("best").textContent = best || "—";
 }
-
-// Check if reaching the goal
-function checkWin() {
-  const goalBounds = goal.getBoundingClientRect();
-  const playerBounds = player.getBoundingClientRect();
-  if (
-    playerBounds.left < goalBounds.right &&
-    playerBounds.right > goalBounds.left &&
-    playerBounds.top < goalBounds.bottom &&
-    playerBounds.bottom > goalBounds.top
-  ) {
-    clearInterval(timerInterval);
-    score += timeLeft * 10; // Add score
-    scoreDisplay.textContent = score;
-    level++;
-    if (level > levels.length) {
-      status.textContent = `Congratulations! You completed all levels! Final Score: ${score}`;
-      document.removeEventListener('keydown', movePlayer);
-    } else {
-      levelInfo.textContent = `Level: ${level}`;
-      createMaze(level);
-      startTimer();
-    }
+function start(first = true) {
+  if (first) {
+    score = 0;
+    level = 1;
+  } else level++;
+  n = 5 + level * 2;
+  cells = generate(n);
+  trail = [0];
+  remaining = 30000;
+  draw();
+  update("ready");
+}
+function tick() {
+  if (state !== "playing") return;
+  remaining = Math.max(0, deadline - performance.now());
+  el("time").textContent = seconds() + "s";
+  if (!remaining) update("lost");
+}
+function resume() {
+  deadline = performance.now() + remaining;
+  update("playing");
+}
+function step(d) {
+  tick();
+  if (!["ready", "playing"].includes(state)) return;
+  const i = trail.at(-1),
+    j = move(cells, i, d);
+  if (i === j) return;
+  if (state === "ready") resume();
+  if (j === trail.at(-2)) trail.pop();
+  else trail.push(j);
+  position();
+  if (j === cells.length - 1) {
+    score += seconds() * 10;
+    best = Math.max(best, score);
+    try {
+      localStorage.setItem("maze-best", best);
+    } catch {}
+    update(level === 3 ? "won" : "clear");
   }
 }
-
-// Move the player
-function movePlayer(e) {
-  const playerPosition = {
-    top: parseInt(player.style.top),
-    left: parseInt(player.style.left),
-  };
-  const step = 10;
-  const newPosition = { ...playerPosition };
-
-  switch (e.key) {
-    case 'ArrowUp':
-      newPosition.top -= step;
-      break;
-    case 'ArrowDown':
-      newPosition.top += step;
-      break;
-    case 'ArrowLeft':
-      newPosition.left -= step;
-      break;
-    case 'ArrowRight':
-      newPosition.left += step;
-      break;
-    default:
-      return;
-  }
-
-  if (
-    newPosition.top >= 0 &&
-    newPosition.left >= 0 &&
-    newPosition.top + 20 <= maze.clientHeight &&
-    newPosition.left + 20 <= maze.clientWidth &&
-    !isCollidingWithWall(newPosition)
-  ) {
-    player.style.top = `${newPosition.top}px`;
-    player.style.left = `${newPosition.left}px`;
-    checkWin();
-  }
+function pause() {
+  tick();
+  if (state === "playing") update("paused");
 }
-
-// Start the game
-function startGame() {
-  level = 1;
-  score = 0;
-  levelInfo.textContent = `Level: ${level}`;
-  scoreDisplay.textContent = score;
-  status.textContent = 'Use arrow keys to move the player to the goal!';
-  createMaze(level);
-  startTimer();
-  document.addEventListener('keydown', movePlayer);
-}
-
-startGame();
+el("pause").onclick = pause;
+el("reset").onclick = () => start();
+el("action").onclick = () =>
+  state === "paused" ? resume() : start(state !== "clear");
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === "escape" && !e.repeat)
+    return state === "paused" ? resume() : pause();
+  const d = [
+    "arrowup",
+    "arrowright",
+    "arrowdown",
+    "arrowleft",
+    "w",
+    "d",
+    "s",
+    "a",
+  ].indexOf(key);
+  if (d >= 0) {
+    e.preventDefault();
+    step(d % 4);
+  }
+});
+document
+  .querySelectorAll("#pad button")
+  .forEach((button, i) => (button.onclick = () => step([0, 3, 2, 1][i])));
+let origin;
+el("maze").onpointerdown = (e) => {
+  origin = [e.clientX, e.clientY];
+  e.currentTarget.setPointerCapture(e.pointerId);
+};
+el("maze").onpointerup = (e) => {
+  if (!origin) return;
+  const x = e.clientX - origin[0],
+    y = e.clientY - origin[1];
+  origin = null;
+  if (Math.max(Math.abs(x), Math.abs(y)) > 12)
+    step(Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0);
+};
+start();
+setInterval(tick, 100);

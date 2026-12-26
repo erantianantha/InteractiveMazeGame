@@ -1,20 +1,66 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Interactive Maze Game</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <h1>Interactive Maze Game</h1>
-  <div id="game-info">
-    <p id="level-info">Level: 1</p>
-    <p id="time-info">Time Left: <span id="timer">30</span> seconds</p>
-    <p id="score-info">Score: <span id="score">0</span></p>
-  </div>
-  <div id="maze"></div>
-  <p id="status">Use arrow keys to move the player to the goal!</p>
-  <script src="script.js"></script>
-</body>
+  <head>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%23ff6429%27/%3E%3C/svg%3E"
+    />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maze Run • Interactive Maze Game</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./script.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            stroke="currentColor"
+            stroke-width="4"
+            fill="none"
+            d="M2 30V2H30V30H10V10H22V22H18V17"
+          />
+        </svg>
+        Maze Run</strong
+      ><span>BEST RUN &nbsp; <b id="best">—</b></span>
+    </header>
+    <main>
+      <section>
+        <div class="stats">
+          <span>LEVEL <b id="level"></b></span
+          ><span>TIME <b id="time"></b></span
+          ><span>SCORE <b id="score"></b></span>
+        </div>
+        <div class="board">
+          <svg
+            id="maze"
+            role="img"
+            aria-label="Maze with player at top left and flag at bottom right"
+          ></svg>
+          <div id="overlay" hidden>
+            <h2 id="message"></h2>
+            <button id="action"></button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <small>TIME TRIAL &nbsp; / &nbsp; 03 LEVELS</small>
+        <h1>Find the<br />flag<span>.</span></h1>
+        <p>
+          Guide the orange dot to the flag before time runs out. Each second
+          left earns 10 points.
+        </p>
+        <div id="pad" aria-label="Movement controls">
+          <button aria-label="Up">↑</button><button aria-label="Left">←</button
+          ><button aria-label="Down">↓</button
+          ><button aria-label="Right">→</button>
+        </div>
+        <div id="status" role="status"></div>
+        <div class="buttons">
+          <button id="pause">Pause</button><button id="reset">↻ New run</button>
+        </div>
+      </aside>
+    </main>
+  </body>
 </html>
