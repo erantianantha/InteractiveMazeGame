@@ -1,4 +1,4 @@
-import { generate, move } from "./engine.js";
+import { generate, move, sizes, timeLimit } from "./engine.js";
 const el = (id) => document.getElementById(id);
 let level,
   score,
@@ -54,7 +54,7 @@ function update(next) {
   state = next;
   const dialog = {
     paused: ["Paused", "Resume"],
-    lost: ["Time’s up", "Try again"],
+    lost: ["Time’s up", "Retry level"],
     won: ["Run complete!", "Play again"],
     clear: ["Level cleared", "Next level"],
   }[state];
@@ -70,7 +70,7 @@ function update(next) {
     el("action").textContent = dialog[1];
     el("action").focus({ preventScroll: true });
   }
-  el("level").textContent = level + " / 3";
+  el("level").textContent = level + " / " + sizes.length;
   el("time").textContent = seconds() + "s";
   el("score").textContent = score;
   el("best").textContent = best || "—";
@@ -80,10 +80,13 @@ function start(first = true) {
     score = 0;
     level = 1;
   } else level++;
-  n = 5 + level * 2;
+  n = sizes[level - 1];
   cells = generate(n);
+  restartLevel();
+}
+function restartLevel() {
   trail = [0];
-  remaining = 30000;
+  remaining = timeLimit(cells) * 1000;
   draw();
   update("ready");
 }
@@ -113,7 +116,7 @@ function step(d) {
     try {
       localStorage.setItem("maze-best", best);
     } catch {}
-    update(level === 3 ? "won" : "clear");
+    update(level === sizes.length ? "won" : "clear");
   }
 }
 function pause() {
@@ -122,8 +125,11 @@ function pause() {
 }
 el("pause").onclick = pause;
 el("reset").onclick = () => start();
-el("action").onclick = () =>
-  state === "paused" ? resume() : start(state !== "clear");
+el("action").onclick = () => {
+  if (state === "paused") return resume();
+  if (state === "lost") return restartLevel();
+  start(state === "won");
+};
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();
 });
